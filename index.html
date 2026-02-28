@@ -538,6 +538,7 @@
     margin-bottom: 0.75rem;
   }
 
+  .level-early-beginner { background: rgba(100, 180, 220, 0.15); color: #64b4dc; }
   .level-beginner { background: rgba(107, 186, 117, 0.15); color: var(--correct); }
   .level-intermediate { background: rgba(232, 168, 73, 0.15); color: var(--accent); }
   .level-advanced { background: rgba(212, 100, 92, 0.15); color: var(--incorrect); }
@@ -573,6 +574,7 @@
     <div class="setting-group">
       <label>Level</label>
       <select id="level">
+        <option value="early-beginner">Early Beginner</option>
         <option value="beginner">Beginner</option>
         <option value="intermediate" selected>Intermediate</option>
         <option value="advanced">Advanced</option>
@@ -609,6 +611,28 @@ const PHRASES = {
   es: {
     key: 'es',
     name: 'Spanish',
+    'early-beginner': [
+      { phrase: "Yo como pan.", en: "I eat bread." },
+      { phrase: "Ella bebe agua.", en: "She drinks water." },
+      { phrase: "El perro come.", en: "The dog eats." },
+      { phrase: "Yo tengo un gato.", en: "I have a cat." },
+      { phrase: "Él lee un libro.", en: "He reads a book." },
+      { phrase: "La niña duerme.", en: "The girl sleeps." },
+      { phrase: "Nosotros vivimos aquí.", en: "We live here." },
+      { phrase: "Ella habla español.", en: "She speaks Spanish." },
+      { phrase: "El hombre camina.", en: "The man walks." },
+      { phrase: "Yo veo la luna.", en: "I see the moon." },
+      { phrase: "El gato bebe leche.", en: "The cat drinks milk." },
+      { phrase: "Ella tiene un perro.", en: "She has a dog." },
+      { phrase: "Él trabaja aquí.", en: "He works here." },
+      { phrase: "Yo quiero agua.", en: "I want water." },
+      { phrase: "La mujer cocina.", en: "The woman cooks." },
+      { phrase: "Nosotros comemos juntos.", en: "We eat together." },
+      { phrase: "El niño llora.", en: "The boy cries." },
+      { phrase: "Ella canta bien.", en: "She sings well." },
+      { phrase: "Yo vivo en Madrid.", en: "I live in Madrid." },
+      { phrase: "Él escribe una carta.", en: "He writes a letter." },
+    ],
     beginner: [
       { phrase: "El gato duerme en la silla.", en: "The cat sleeps on the chair." },
       { phrase: "Me gusta mucho el café.", en: "I like coffee a lot." },
@@ -674,6 +698,28 @@ const PHRASES = {
   de: {
     key: 'de',
     name: 'German',
+    'early-beginner': [
+      { phrase: "Ich esse Brot.", en: "I eat bread." },
+      { phrase: "Sie trinkt Wasser.", en: "She drinks water." },
+      { phrase: "Der Hund frisst.", en: "The dog eats." },
+      { phrase: "Ich habe eine Katze.", en: "I have a cat." },
+      { phrase: "Er liest ein Buch.", en: "He reads a book." },
+      { phrase: "Das Mädchen schläft.", en: "The girl sleeps." },
+      { phrase: "Wir wohnen hier.", en: "We live here." },
+      { phrase: "Sie spricht Deutsch.", en: "She speaks German." },
+      { phrase: "Der Mann geht.", en: "The man walks." },
+      { phrase: "Ich sehe den Mond.", en: "I see the moon." },
+      { phrase: "Die Katze trinkt Milch.", en: "The cat drinks milk." },
+      { phrase: "Sie hat einen Hund.", en: "She has a dog." },
+      { phrase: "Er arbeitet hier.", en: "He works here." },
+      { phrase: "Ich möchte Wasser.", en: "I want water." },
+      { phrase: "Die Frau kocht.", en: "The woman cooks." },
+      { phrase: "Wir essen zusammen.", en: "We eat together." },
+      { phrase: "Das Kind weint.", en: "The child cries." },
+      { phrase: "Sie singt gut.", en: "She sings well." },
+      { phrase: "Ich wohne in Berlin.", en: "I live in Berlin." },
+      { phrase: "Er schreibt einen Brief.", en: "He writes a letter." },
+    ],
     beginner: [
       { phrase: "Die Katze schläft auf dem Stuhl.", en: "The cat sleeps on the chair." },
       { phrase: "Ich trinke gern Kaffee am Morgen.", en: "I like to drink coffee in the morning." },
@@ -739,6 +785,28 @@ const PHRASES = {
   fr: {
     key: 'fr',
     name: 'French',
+    'early-beginner': [
+      { phrase: "Je mange du pain.", en: "I eat bread." },
+      { phrase: "Elle boit de l'eau.", en: "She drinks water." },
+      { phrase: "Le chien mange.", en: "The dog eats." },
+      { phrase: "J'ai un chat.", en: "I have a cat." },
+      { phrase: "Il lit un livre.", en: "He reads a book." },
+      { phrase: "La fille dort.", en: "The girl sleeps." },
+      { phrase: "Nous habitons ici.", en: "We live here." },
+      { phrase: "Elle parle français.", en: "She speaks French." },
+      { phrase: "L'homme marche.", en: "The man walks." },
+      { phrase: "Je vois la lune.", en: "I see the moon." },
+      { phrase: "Le chat boit du lait.", en: "The cat drinks milk." },
+      { phrase: "Elle a un chien.", en: "She has a dog." },
+      { phrase: "Il travaille ici.", en: "He works here." },
+      { phrase: "Je veux de l'eau.", en: "I want water." },
+      { phrase: "La femme cuisine.", en: "The woman cooks." },
+      { phrase: "Nous mangeons ensemble.", en: "We eat together." },
+      { phrase: "L'enfant pleure.", en: "The child cries." },
+      { phrase: "Elle chante bien.", en: "She sings well." },
+      { phrase: "J'habite à Paris.", en: "I live in Paris." },
+      { phrase: "Il écrit une lettre.", en: "He writes a letter." },
+    ],
     beginner: [
       { phrase: "Le chat dort sur la chaise.", en: "The cat sleeps on the chair." },
       { phrase: "J'aime beaucoup le café.", en: "I like coffee a lot." },
@@ -804,6 +872,28 @@ const PHRASES = {
   cy: {
     key: 'cy',
     name: 'Welsh',
+    'early-beginner': [
+      { phrase: "Dw i'n bwyta bara.", en: "I eat bread." },
+      { phrase: "Mae hi'n yfed dŵr.", en: "She drinks water." },
+      { phrase: "Mae'r ci yn bwyta.", en: "The dog eats." },
+      { phrase: "Mae cath gyda fi.", en: "I have a cat." },
+      { phrase: "Mae e'n darllen llyfr.", en: "He reads a book." },
+      { phrase: "Mae'r ferch yn cysgu.", en: "The girl sleeps." },
+      { phrase: "Rydyn ni'n byw yma.", en: "We live here." },
+      { phrase: "Mae hi'n siarad Cymraeg.", en: "She speaks Welsh." },
+      { phrase: "Mae'r dyn yn cerdded.", en: "The man walks." },
+      { phrase: "Dw i'n gweld y lleuad.", en: "I see the moon." },
+      { phrase: "Mae'r gath yn yfed llaeth.", en: "The cat drinks milk." },
+      { phrase: "Mae ci gyda hi.", en: "She has a dog." },
+      { phrase: "Mae e'n gweithio yma.", en: "He works here." },
+      { phrase: "Dw i eisiau dŵr.", en: "I want water." },
+      { phrase: "Mae'r fenyw yn coginio.", en: "The woman cooks." },
+      { phrase: "Rydyn ni'n bwyta gyda'n gilydd.", en: "We eat together." },
+      { phrase: "Mae'r plentyn yn crio.", en: "The child cries." },
+      { phrase: "Mae hi'n canu'n dda.", en: "She sings well." },
+      { phrase: "Dw i'n byw yng Nghaerdydd.", en: "I live in Cardiff." },
+      { phrase: "Mae e'n ysgrifennu llythyr.", en: "He writes a letter." },
+    ],
     beginner: [
       { phrase: "Mae'r gath yn cysgu ar y gadair.", en: "The cat is sleeping on the chair." },
       { phrase: "Dw i'n hoffi coffi yn fawr.", en: "I like coffee a lot." },
@@ -920,7 +1010,7 @@ function getLevelClass() {
 }
 
 function getLevelLabel() {
-  return levelSelect.value.charAt(0).toUpperCase() + levelSelect.value.slice(1);
+  return levelSelect.options[levelSelect.selectedIndex].text;
 }
 
 function renderIdle() {
