@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frase — Phrase Memory Training</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --surface: #242424;
+    --surface-raised: #2e2e2e;
+    --border: #3a3a3a;
+    --text: #e8e4de;
+    --text-dim: #8a857e;
+    --accent: #e8a849;
+    --accent-dim: #c4893a;
+    --correct: #6bba75;
+    --incorrect: #d4645c;
+    --focus-glow: rgba(232, 168, 73, 0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+    animation: fadeDown 0.6s ease;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 0.25rem;
+  }
+
+  header h1 span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+
+  /* Settings bar */
+  .settings {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+    animation: fadeDown 0.6s ease 0.1s both;
+  }
+
+  .setting-group {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .setting-group label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .setting-group select, .setting-group input[type="number"] {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    outline: none;
+    width: auto;
+  }
+
+  .setting-group input[type="number"] {
+    width: 52px;
+    text-align: center;
+  }
+
+  .setting-group select:focus, .setting-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--focus-glow);
+  }
+
+  /* Stats strip */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.6s ease 0.15s both;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-top: 0.3rem;
+  }
+
+  /* Main game area */
+  .game-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: fadeDown 0.6s ease 0.2s both;
+  }
+
+  /* Phrase display */
+  .phrase-container {
+    width: 100%;
+    min-height: 120px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s ease;
+  }
+
+  .phrase-container.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 30px var(--focus-glow);
+  }
+
+  .phrase-container.hidden-phase {
+    border-color: var(--border);
+  }
+
+  .phrase-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text);
+    transition: opacity 0.3s ease;
+  }
+
+  .phrase-text.hidden {
+    opacity: 0;
+  }
+
+  .phrase-hint {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    font-style: italic;
+    text-align: center;
+    margin-top: 0.3rem;
+  }
+
+  /* Timer bar */
+  .timer-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--surface-raised);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width linear;
+    width: 100%;
+  }
+
+  .timer-fill.depleting {
+    background: var(--accent);
+  }
+
+  .timer-fill.expired {
+    width: 0% !important;
+    background: var(--incorrect);
+  }
+
+  /* Input area */
+  .input-area {
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-area textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.05rem;
+    padding: 1rem 1.2rem;
+    resize: none;
+    outline: none;
+    line-height: 1.6;
+    min-height: 80px;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .input-area textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-glow);
+  }
+
+  .input-area textarea::placeholder {
+    color: var(--text-dim);
+    font-family: 'Source Sans 3', sans-serif;
+    font-style: italic;
+    font-size: 0.95rem;
+  }
+
+  .input-area textarea:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Meaning input */
+  .meaning-area {
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+
+  .meaning-area input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 1rem;
+    padding: 0.8rem 1.2rem;
+    outline: none;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .meaning-area input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-glow);
+  }
+
+  .meaning-area input::placeholder {
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .meaning-area input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .meaning-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0.7rem 2rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-dim);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(232, 168, 73, 0.25);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: var(--text-dim);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Results display */
+  .results {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-phrase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .result-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .result-original {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .result-translation {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .result-comparison {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .comparison-word {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    display: inline;
+  }
+
+  .word-correct {
+    color: var(--correct);
+  }
+
+  .word-incorrect {
+    color: var(--incorrect);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .word-missing {
+    color: var(--text-dim);
+    opacity: 0.4;
+    font-style: italic;
+  }
+
+  .meaning-result {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .meaning-icon {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .meaning-text {
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .score-display {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .score-big {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .score-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  /* Idle state */
+  .idle-message {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .idle-message kbd {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+
+  /* Keyboard shortcut hint */
+  .shortcut-hint {
+    text-align: center;
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+
+  .shortcut-hint kbd {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.7rem;
+  }
+
+  /* Level badge */
+  .level-badge {
+    display: inline-block;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .level-beginner { background: rgba(107, 186, 117, 0.15); color: var(--correct); }
+  .level-intermediate { background: rgba(232, 168, 73, 0.15); color: var(--accent); }
+  .level-advanced { background: rgba(212, 100, 92, 0.15); color: var(--incorrect); }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .app { padding: 1.5rem 1rem; }
+    header h1 { font-size: 1.8rem; }
+    .phrase-text { font-size: 1.3rem; }
+    .settings { flex-wrap: wrap; }
+    .stats { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1><span>Frase</span></h1>
+    <p>Train your concentration through language</p>
+  </header>
+
+  <div class="settings">
+    <div class="setting-group">
+      <label>Language</label>
+      <select id="language">
+        <option value="es" selected>Spanish</option>
+        <option value="de">German</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label>Level</label>
+      <select id="level">
+        <option value="beginner">Beginner</option>
+        <option value="intermediate" selected>Intermediate</option>
+        <option value="advanced">Advanced</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label>Seconds</label>
+      <input type="number" id="displayTime" value="5" min="2" max="30" step="1">
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="streakCount">0</div>
+      <div class="stat-label">Streak</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="roundCount">0</div>
+      <div class="stat-label">Rounds</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="avgScore">—</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <!-- States rendered by JS -->
+  </div>
+</div>
+
+<script>
+const PHRASES = {
+  es: {
+    key: 'es',
+    name: 'Spanish',
+    beginner: [
+      { phrase: "El gato duerme en la silla.", en: "The cat sleeps on the chair." },
+      { phrase: "Me gusta mucho el café.", en: "I like coffee a lot." },
+      { phrase: "¿Dónde está la biblioteca?", en: "Where is the library?" },
+      { phrase: "Hoy hace mucho calor.", en: "Today it's very hot." },
+      { phrase: "Tengo dos hermanos y una hermana.", en: "I have two brothers and one sister." },
+      { phrase: "La comida está muy rica.", en: "The food is very delicious." },
+      { phrase: "Quiero un vaso de agua, por favor.", en: "I want a glass of water, please." },
+      { phrase: "Mi casa es pequeña pero bonita.", en: "My house is small but pretty." },
+      { phrase: "Ellos van al parque cada domingo.", en: "They go to the park every Sunday." },
+      { phrase: "No entiendo esta palabra.", en: "I don't understand this word." },
+      { phrase: "¿Puedes hablar más despacio?", en: "Can you speak more slowly?" },
+      { phrase: "El tren llega a las ocho.", en: "The train arrives at eight." },
+      { phrase: "Necesito comprar pan y leche.", en: "I need to buy bread and milk." },
+      { phrase: "Mi color favorito es el azul.", en: "My favorite color is blue." },
+      { phrase: "Ella trabaja en un hospital.", en: "She works in a hospital." },
+      { phrase: "¿Cuánto cuesta esta camiseta?", en: "How much does this t-shirt cost?" },
+      { phrase: "Llueve mucho en esta ciudad.", en: "It rains a lot in this city." },
+      { phrase: "Vamos a la playa mañana.", en: "We're going to the beach tomorrow." },
+      { phrase: "El perro corre por el jardín.", en: "The dog runs through the garden." },
+      { phrase: "Me llamo Carlos y soy de Madrid.", en: "My name is Carlos and I'm from Madrid." },
+    ],
+    intermediate: [
+      { phrase: "No me di cuenta de que ya era tan tarde.", en: "I didn't realize it was already so late." },
+      { phrase: "Si hubiera sabido, habría llegado antes.", en: "If I had known, I would have arrived earlier." },
+      { phrase: "El problema es que nadie quiere tomar la decisión.", en: "The problem is that nobody wants to make the decision." },
+      { phrase: "Me encantaría viajar por toda Sudamérica algún día.", en: "I would love to travel all over South America someday." },
+      { phrase: "Aunque estaba cansado, decidió seguir trabajando.", en: "Although he was tired, he decided to keep working." },
+      { phrase: "Lo más importante es que todos estén de acuerdo.", en: "The most important thing is that everyone agrees." },
+      { phrase: "Hace tres años que vivo en esta ciudad.", en: "I have lived in this city for three years." },
+      { phrase: "Ojalá pudiera quedarme más tiempo.", en: "I wish I could stay longer." },
+      { phrase: "Cuanto más practico, mejor me siento.", en: "The more I practice, the better I feel." },
+      { phrase: "No vale la pena preocuparse por eso.", en: "It's not worth worrying about that." },
+      { phrase: "Resulta que el restaurante estaba cerrado los lunes.", en: "It turns out the restaurant was closed on Mondays." },
+      { phrase: "Hay que tener paciencia con estas cosas.", en: "You have to be patient with these things." },
+      { phrase: "Se me olvidó traer el paraguas esta mañana.", en: "I forgot to bring the umbrella this morning." },
+      { phrase: "¿Te importaría explicármelo otra vez?", en: "Would you mind explaining it to me again?" },
+      { phrase: "A pesar de todo, fue una buena experiencia.", en: "Despite everything, it was a good experience." },
+      { phrase: "Llevo dos horas esperando el autobús.", en: "I've been waiting for the bus for two hours." },
+      { phrase: "No tengo ni la menor idea de lo que pasó.", en: "I don't have the slightest idea what happened." },
+      { phrase: "Cada vez que lo intento, me sale mejor.", en: "Every time I try, it comes out better." },
+      { phrase: "Es probable que llueva esta tarde.", en: "It's likely to rain this afternoon." },
+      { phrase: "Me costó mucho trabajo terminar el proyecto.", en: "It took me a lot of work to finish the project." },
+    ],
+    advanced: [
+      { phrase: "La cuestión no es si va a pasar, sino cuándo y en qué circunstancias.", en: "The question is not whether it will happen, but when and under what circumstances." },
+      { phrase: "A medida que envejecemos, nos damos cuenta de lo poco que realmente sabemos.", en: "As we grow older, we realize how little we truly know." },
+      { phrase: "El hecho de que no haya una solución fácil no significa que debamos rendirnos.", en: "The fact that there isn't an easy solution doesn't mean we should give up." },
+      { phrase: "Por mucho que se esforzaran, no lograron convencer al consejo directivo.", en: "No matter how hard they tried, they couldn't convince the board of directors." },
+      { phrase: "Habría sido mejor que nos hubiéramos quedado en casa aquella noche.", en: "It would have been better if we had stayed home that night." },
+      { phrase: "De haber tenido más información, las cosas habrían salido de otra manera.", en: "Had we had more information, things would have turned out differently." },
+      { phrase: "No es que no quiera ayudarte, es que no me es posible en este momento.", en: "It's not that I don't want to help you, it's that it's not possible for me right now." },
+      { phrase: "Siempre y cuando se mantenga la calidad, estoy dispuesto a negociar el precio.", en: "As long as the quality is maintained, I'm willing to negotiate the price." },
+      { phrase: "Lo que más me sorprendió fue la naturalidad con la que lo dijo todo.", en: "What surprised me most was the naturalness with which he said everything." },
+      { phrase: "Sea como sea, tendremos que afrontar las consecuencias de nuestras decisiones.", en: "Be that as it may, we will have to face the consequences of our decisions." },
+      { phrase: "En aquel entonces, nadie podría haber previsto lo que estaba por venir.", en: "Back then, no one could have foreseen what was to come." },
+      { phrase: "Más allá de las dificultades económicas, el verdadero reto es cultural.", en: "Beyond the economic difficulties, the real challenge is cultural." },
+      { phrase: "Quien no arriesga, no gana, pero tampoco hay que ser imprudente.", en: "Nothing ventured, nothing gained, but one shouldn't be reckless either." },
+      { phrase: "A juzgar por los resultados, la estrategia no fue tan eficaz como esperábamos.", en: "Judging by the results, the strategy wasn't as effective as we expected." },
+      { phrase: "Con tal de que se respeten los plazos, el presupuesto no debería ser un problema.", en: "Provided the deadlines are met, the budget shouldn't be a problem." },
+    ],
+  },
+  de: {
+    key: 'de',
+    name: 'German',
+    beginner: [
+      { phrase: "Die Katze schläft auf dem Stuhl.", en: "The cat sleeps on the chair." },
+      { phrase: "Ich trinke gern Kaffee am Morgen.", en: "I like to drink coffee in the morning." },
+      { phrase: "Wo ist der Bahnhof, bitte?", en: "Where is the train station, please?" },
+      { phrase: "Heute ist das Wetter sehr schön.", en: "Today the weather is very nice." },
+      { phrase: "Ich habe zwei Brüder und eine Schwester.", en: "I have two brothers and one sister." },
+      { phrase: "Das Essen schmeckt wirklich gut.", en: "The food tastes really good." },
+      { phrase: "Ich möchte ein Glas Wasser, bitte.", en: "I would like a glass of water, please." },
+      { phrase: "Mein Haus ist klein, aber gemütlich.", en: "My house is small but cozy." },
+      { phrase: "Sie gehen jeden Sonntag in den Park.", en: "They go to the park every Sunday." },
+      { phrase: "Ich verstehe dieses Wort nicht.", en: "I don't understand this word." },
+      { phrase: "Können Sie bitte langsamer sprechen?", en: "Can you please speak more slowly?" },
+      { phrase: "Der Zug kommt um acht Uhr an.", en: "The train arrives at eight o'clock." },
+      { phrase: "Ich muss Brot und Milch kaufen.", en: "I need to buy bread and milk." },
+      { phrase: "Meine Lieblingsfarbe ist Blau.", en: "My favorite color is blue." },
+      { phrase: "Sie arbeitet in einem Krankenhaus.", en: "She works in a hospital." },
+      { phrase: "Wie viel kostet dieses T-Shirt?", en: "How much does this t-shirt cost?" },
+      { phrase: "Es regnet oft in dieser Stadt.", en: "It rains a lot in this city." },
+      { phrase: "Morgen fahren wir an den Strand.", en: "Tomorrow we're going to the beach." },
+      { phrase: "Der Hund läuft durch den Garten.", en: "The dog runs through the garden." },
+      { phrase: "Ich heiße Anna und komme aus Berlin.", en: "My name is Anna and I'm from Berlin." },
+    ],
+    intermediate: [
+      { phrase: "Ich habe nicht bemerkt, dass es schon so spät war.", en: "I didn't notice that it was already so late." },
+      { phrase: "Wenn ich das gewusst hätte, wäre ich früher gekommen.", en: "If I had known that, I would have come earlier." },
+      { phrase: "Das Problem ist, dass niemand die Entscheidung treffen will.", en: "The problem is that nobody wants to make the decision." },
+      { phrase: "Ich würde liebend gern eines Tages durch ganz Europa reisen.", en: "I would love to travel all across Europe one day." },
+      { phrase: "Obwohl er müde war, hat er weitergearbeitet.", en: "Although he was tired, he kept working." },
+      { phrase: "Das Wichtigste ist, dass alle einverstanden sind.", en: "The most important thing is that everyone agrees." },
+      { phrase: "Ich wohne seit drei Jahren in dieser Stadt.", en: "I have lived in this city for three years." },
+      { phrase: "Ich wünschte, ich könnte länger bleiben.", en: "I wish I could stay longer." },
+      { phrase: "Je mehr ich übe, desto besser fühle ich mich.", en: "The more I practice, the better I feel." },
+      { phrase: "Es lohnt sich nicht, sich darüber Sorgen zu machen.", en: "It's not worth worrying about that." },
+      { phrase: "Es stellte sich heraus, dass das Restaurant montags geschlossen war.", en: "It turned out the restaurant was closed on Mondays." },
+      { phrase: "Man muss bei solchen Dingen Geduld haben.", en: "You have to be patient with these things." },
+      { phrase: "Ich habe vergessen, heute Morgen den Regenschirm mitzunehmen.", en: "I forgot to bring the umbrella this morning." },
+      { phrase: "Würde es Ihnen etwas ausmachen, es mir noch einmal zu erklären?", en: "Would you mind explaining it to me again?" },
+      { phrase: "Trotz allem war es eine gute Erfahrung.", en: "Despite everything, it was a good experience." },
+      { phrase: "Ich warte schon seit zwei Stunden auf den Bus.", en: "I've been waiting for the bus for two hours." },
+      { phrase: "Ich habe nicht die geringste Ahnung, was passiert ist.", en: "I don't have the slightest idea what happened." },
+      { phrase: "Jedes Mal, wenn ich es versuche, wird es besser.", en: "Every time I try, it gets better." },
+      { phrase: "Es ist wahrscheinlich, dass es heute Nachmittag regnen wird.", en: "It's likely to rain this afternoon." },
+      { phrase: "Es hat mich viel Mühe gekostet, das Projekt abzuschließen.", en: "It took me a lot of effort to finish the project." },
+    ],
+    advanced: [
+      { phrase: "Die Frage ist nicht ob es passieren wird, sondern wann und unter welchen Umständen.", en: "The question is not whether it will happen, but when and under what circumstances." },
+      { phrase: "Je älter wir werden, desto mehr wird uns bewusst, wie wenig wir wirklich wissen.", en: "The older we get, the more we realize how little we truly know." },
+      { phrase: "Dass es keine einfache Lösung gibt, bedeutet nicht, dass wir aufgeben sollten.", en: "The fact that there isn't an easy solution doesn't mean we should give up." },
+      { phrase: "So sehr sie sich auch bemühten, sie konnten den Vorstand nicht überzeugen.", en: "No matter how hard they tried, they couldn't convince the board of directors." },
+      { phrase: "Es wäre besser gewesen, wenn wir an jenem Abend zu Hause geblieben wären.", en: "It would have been better if we had stayed home that evening." },
+      { phrase: "Hätten wir mehr Informationen gehabt, wäre alles anders gelaufen.", en: "Had we had more information, things would have turned out differently." },
+      { phrase: "Es ist nicht so, dass ich dir nicht helfen will, es ist mir im Moment einfach nicht möglich.", en: "It's not that I don't want to help you, it's just not possible for me right now." },
+      { phrase: "Solange die Qualität erhalten bleibt, bin ich bereit, über den Preis zu verhandeln.", en: "As long as the quality is maintained, I'm willing to negotiate the price." },
+      { phrase: "Was mich am meisten überrascht hat, war die Selbstverständlichkeit, mit der er alles gesagt hat.", en: "What surprised me most was the naturalness with which he said everything." },
+      { phrase: "Wie dem auch sei, wir werden die Konsequenzen unserer Entscheidungen tragen müssen.", en: "Be that as it may, we will have to face the consequences of our decisions." },
+      { phrase: "Damals hätte niemand vorhersehen können, was noch kommen würde.", en: "Back then, no one could have foreseen what was to come." },
+      { phrase: "Jenseits der wirtschaftlichen Schwierigkeiten liegt die eigentliche Herausforderung im Kulturellen.", en: "Beyond the economic difficulties, the real challenge is cultural." },
+      { phrase: "Wer nicht wagt, der nicht gewinnt, aber man sollte auch nicht leichtsinnig sein.", en: "Nothing ventured, nothing gained, but one shouldn't be reckless either." },
+      { phrase: "Den Ergebnissen nach zu urteilen war die Strategie nicht so wirksam wie erhofft.", en: "Judging by the results, the strategy wasn't as effective as we hoped." },
+      { phrase: "Vorausgesetzt die Fristen werden eingehalten, sollte das Budget kein Problem sein.", en: "Provided the deadlines are met, the budget shouldn't be a problem." },
+    ],
+  },
+};
+
+// Game state
+let state = {
+  phase: 'idle', // idle, showing, typing, results
+  currentPhrase: null,
+  rounds: 0,
+  streak: 0,
+  scores: [],
+  timerInterval: null,
+  usedIndices: {},
+};
+
+const gameArea = document.getElementById('gameArea');
+const levelSelect = document.getElementById('level');
+const languageSelect = document.getElementById('language');
+const displayTimeInput = document.getElementById('displayTime');
+
+function getLang() {
+  return languageSelect.value;
+}
+
+function getLangData() {
+  return PHRASES[getLang()];
+}
+
+function getDisplayTime() {
+  return Math.max(2, Math.min(30, parseInt(displayTimeInput.value) || 5));
+}
+
+function pickPhrase() {
+  const lang = getLang();
+  const level = levelSelect.value;
+  const key = `${lang}_${level}`;
+  const phrases = getLangData()[level];
+
+  if (!state.usedIndices[key]) state.usedIndices[key] = [];
+  let available = phrases.map((_, i) => i).filter(i => !state.usedIndices[key].includes(i));
+
+  if (available.length === 0) {
+    state.usedIndices[key] = [];
+    available = phrases.map((_, i) => i);
+  }
+
+  const idx = available[Math.floor(Math.random() * available.length)];
+  state.usedIndices[key].push(idx);
+  return phrases[idx];
+}
+
+function getLevelClass() {
+  return `level-${levelSelect.value}`;
+}
+
+function getLevelLabel() {
+  return levelSelect.value.charAt(0).toUpperCase() + levelSelect.value.slice(1);
+}
+
+function renderIdle() {
+  const langName = getLangData().name;
+  gameArea.innerHTML = `
+    <div class="phrase-container">
+      <div class="idle-message">
+        Press <kbd>Space</kbd> or the button below to begin.<br>
+        A ${langName} phrase will flash on screen — hold it in your mind, then type it back.
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="startBtn">Begin Round</button>
+    </div>
+  `;
+  document.getElementById('startBtn').addEventListener('click', startRound);
+}
+
+function startRound() {
+  const phrase = pickPhrase();
+  state.currentPhrase = phrase;
+  state.phase = 'showing';
+
+  const displayTime = getDisplayTime();
+
+  gameArea.innerHTML = `
+    <span class="level-badge ${getLevelClass()}">${getLevelLabel()}</span>
+    <div class="phrase-container active" id="phraseBox">
+      <div class="phrase-text" id="phraseText">${phrase.phrase}</div>
+    </div>
+    <div class="timer-bar">
+      <div class="timer-fill depleting" id="timerFill"></div>
+    </div>
+    <div class="input-area">
+      <textarea id="userInput" placeholder="Type the phrase here after it disappears..." disabled></textarea>
+    </div>
+    <div class="meaning-area">
+      <label class="meaning-label">What does it mean in English?</label>
+      <input type="text" id="meaningInput" placeholder="Type the meaning..." disabled>
+    </div>
+    <div class="shortcut-hint">Press <kbd>Enter</kbd> to submit</div>
+  `;
+
+  const timerFill = document.getElementById('timerFill');
+  timerFill.style.transition = `width ${displayTime}s linear`;
+
+  // Force reflow then start animation
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      timerFill.style.width = '0%';
+    });
+  });
+
+  setTimeout(() => {
+    showTypingPhase();
+  }, displayTime * 1000);
+}
+
+function showTypingPhase() {
+  state.phase = 'typing';
+
+  const phraseText = document.getElementById('phraseText');
+  const phraseBox = document.getElementById('phraseBox');
+  const timerFill = document.getElementById('timerFill');
+  const userInput = document.getElementById('userInput');
+  const meaningInput = document.getElementById('meaningInput');
+
+  phraseText.classList.add('hidden');
+  phraseBox.classList.remove('active');
+  phraseBox.classList.add('hidden-phase');
+  timerFill.classList.add('expired');
+
+  userInput.disabled = false;
+  meaningInput.disabled = false;
+  userInput.focus();
+
+  // Handle Enter to submit
+  const handleKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitAnswer();
+    }
+  };
+  userInput.addEventListener('keydown', handleKey);
+  meaningInput.addEventListener('keydown', handleKey);
+}
+
+function submitAnswer() {
+  if (state.phase !== 'typing') return;
+
+  const userText = document.getElementById('userInput').value.trim();
+  const meaningText = document.getElementById('meaningInput').value.trim();
+
+  if (!userText) return;
+
+  state.phase = 'results';
+  state.rounds++;
+
+  const original = state.currentPhrase.phrase;
+  const originalMeaning = state.currentPhrase.en;
+
+  // Score the phrase recall
+  const { score, comparison } = scorePhrase(original, userText);
+
+  // Score the meaning
+  const meaningScore = scoreMeaning(originalMeaning, meaningText);
+  const combinedScore = meaningText ? Math.round(score * 0.7 + meaningScore * 0.3) : score;
+
+  state.scores.push(combinedScore);
+
+  if (combinedScore >= 80) {
+    state.streak++;
+  } else {
+    state.streak = 0;
+  }
+
+  updateStats();
+  renderResults(original, originalMeaning, comparison, userText, meaningText, combinedScore, score, meaningScore);
+}
+
+function normalizeText(text) {
+  return text.toLowerCase().replace(/[.,;:!?¡¿„"""''()—–\-]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function scorePhrase(original, attempt) {
+  const origWords = normalizeText(original).split(' ');
+  const attWords = normalizeText(attempt).split(' ');
+
+  let comparison = [];
+  let correctCount = 0;
+
+  // Simple word-by-word comparison
+  const maxLen = Math.max(origWords.length, attWords.length);
+
+  for (let i = 0; i < maxLen; i++) {
+    if (i < attWords.length && i < origWords.length) {
+      if (attWords[i] === origWords[i]) {
+        comparison.push({ word: attWords[i], status: 'correct' });
+        correctCount++;
+      } else {
+        comparison.push({ word: attWords[i], status: 'incorrect', expected: origWords[i] });
+      }
+    } else if (i < origWords.length) {
+      comparison.push({ word: origWords[i], status: 'missing' });
+    }
+  }
+
+  const score = Math.round((correctCount / origWords.length) * 100);
+  return { score, comparison };
+}
+
+function scoreMeaning(original, attempt) {
+  if (!attempt) return 0;
+
+  const origWords = new Set(normalizeText(original).split(' ').filter(w => w.length > 2));
+  const attWords = new Set(normalizeText(attempt).split(' ').filter(w => w.length > 2));
+
+  let matches = 0;
+  for (const w of attWords) {
+    if (origWords.has(w)) matches++;
+  }
+
+  // Generous scoring — get the gist right
+  const coverage = origWords.size > 0 ? matches / origWords.size : 0;
+  return Math.min(100, Math.round(coverage * 130)); // slight boost
+}
+
+function renderResults(original, originalMeaning, comparison, userText, meaningText, combinedScore, phraseScore, meaningScore) {
+  const scoreColor = combinedScore >= 80 ? 'var(--correct)' : combinedScore >= 50 ? 'var(--accent)' : 'var(--incorrect)';
+
+  let comparisonHTML = comparison.map(c => {
+    if (c.status === 'correct') return `<span class="comparison-word word-correct">${c.word} </span>`;
+    if (c.status === 'incorrect') return `<span class="comparison-word word-incorrect">${c.word} </span>`;
+    if (c.status === 'missing') return `<span class="comparison-word word-missing">${c.word} </span>`;
+  }).join('');
+
+  let meaningHTML = '';
+  if (meaningText) {
+    const meaningOk = meaningScore >= 50;
+    meaningHTML = `
+      <div class="meaning-result">
+        <span class="meaning-icon">${meaningOk ? '✓' : '✗'}</span>
+        <div class="meaning-text">
+          <strong>Your meaning:</strong> ${meaningText}<br>
+          <strong>Actual:</strong> ${originalMeaning}
+        </div>
+      </div>
+    `;
+  }
+
+  gameArea.innerHTML = `
+    <div class="results">
+      <div class="score-display">
+        <div class="score-big" style="color: ${scoreColor}">${combinedScore}%</div>
+        <div class="score-label">Round Score</div>
+      </div>
+
+      <div class="result-phrase">
+        <div class="result-label">Original Phrase</div>
+        <div class="result-original">${original}</div>
+        <div class="result-translation">${originalMeaning}</div>
+      </div>
+
+      <div class="result-comparison">
+        <div class="result-label">Your Recall</div>
+        <div>${comparisonHTML}</div>
+      </div>
+
+      ${meaningHTML}
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="nextBtn">Next Phrase</button>
+    </div>
+    <div class="shortcut-hint">Press <kbd>Space</kbd> to continue</div>
+  `;
+
+  document.getElementById('nextBtn').addEventListener('click', startRound);
+}
+
+function updateStats() {
+  document.getElementById('streakCount').textContent = state.streak;
+  document.getElementById('roundCount').textContent = state.rounds;
+
+  if (state.scores.length > 0) {
+    const avg = Math.round(state.scores.reduce((a, b) => a + b, 0) / state.scores.length);
+    document.getElementById('avgScore').textContent = `${avg}%`;
+  }
+}
+
+// Global keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && (state.phase === 'idle' || state.phase === 'results')) {
+    const active = document.activeElement;
+    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT')) return;
+    e.preventDefault();
+    startRound();
+  }
+});
+
+// Disable settings during active round
+levelSelect.addEventListener('mousedown', (e) => {
+  if (state.phase === 'showing' || state.phase === 'typing') e.preventDefault();
+});
+
+languageSelect.addEventListener('mousedown', (e) => {
+  if (state.phase === 'showing' || state.phase === 'typing') e.preventDefault();
+});
+
+// Re-render idle when language changes
+languageSelect.addEventListener('change', () => {
+  if (state.phase === 'idle' || state.phase === 'results') renderIdle();
+});
+
+displayTimeInput.addEventListener('mousedown', (e) => {
+  if (state.phase === 'showing' || state.phase === 'typing') e.preventDefault();
+});
+
+// URL parameter sync
+function readParams() {
+  const p = new URLSearchParams(window.location.search);
+  const lang = p.get('lang');
+  const level = p.get('level');
+  const seconds = p.get('seconds');
+
+  if (lang && languageSelect.querySelector(`option[value="${lang}"]`)) {
+    languageSelect.value = lang;
+  }
+  if (level && levelSelect.querySelector(`option[value="${level}"]`)) {
+    levelSelect.value = level;
+  }
+  if (seconds) {
+    const s = Math.max(2, Math.min(30, parseInt(seconds) || 5));
+    displayTimeInput.value = s;
+  }
+}
+
+function writeParams() {
+  const p = new URLSearchParams();
+  p.set('lang', languageSelect.value);
+  p.set('level', levelSelect.value);
+  p.set('seconds', displayTimeInput.value);
+  const url = `${window.location.pathname}?${p.toString()}`;
+  window.history.replaceState(null, '', url);
+}
+
+// Sync params on any setting change
+languageSelect.addEventListener('change', writeParams);
+levelSelect.addEventListener('change', writeParams);
+displayTimeInput.addEventListener('change', writeParams);
+
+// Init
+readParams();
+writeParams();
+renderIdle();
+</script>
+</body>
+</html>
